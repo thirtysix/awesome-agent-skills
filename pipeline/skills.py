@@ -39,7 +39,7 @@ OUT = ROOT / "data" / "skills.json"
 LLM_CATS = ROOT / "data" / "llm-categories.json"   # pipeline/categorise.py
 LLM_LABELS = ROOT / "data" / "llm-labels.json"     # pipeline/categorise_trial.py --all
 DRAFT = ROOT / "curation" / "taxonomy-draft.yaml"
-TIER_ORDER = ["official", "anthropic-marketplace", "marketplace-source"]
+TIER_ORDER = ["official", "anthropic-marketplace", "marketplace-source", "candidate"]   # candidate: side runs only
 
 FM_LINE = re.compile(r"^([A-Za-z][\w-]*):[ \t]?(.*)$")
 BARE_BASH = re.compile(r"(?<![\w(])Bash(?![\w(])|Bash\(\s*\*?\s*(?::\s*\*)?\s*\)")
@@ -409,6 +409,12 @@ def parse_run(run: Path, schema: dict) -> dict:
     return out
 
 
+def core_runs(cache: Path) -> list[Path]:
+    """Harvest runs of the core, oldest first by manifest time. Side runs (side-*, harvest.py --only) are left out."""
+    return sorted((p.parent for p in cache.glob("*/manifest.json") if not p.parent.name.startswith("side-")),
+                  key=lambda d: (d / "manifest.json").stat().st_mtime)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--run", help="run directory under the cache (default: the newest with a manifest)")
@@ -418,7 +424,7 @@ def main(argv: list[str] | None = None) -> int:
         run = CACHE / a.run
     else:
         # newest by manifest time, not by name: a probe run ("probe-limit3") sorts after "20261023"
-        runs = sorted((p.parent for p in CACHE.glob("*/manifest.json")), key=lambda d: (d / "manifest.json").stat().st_mtime)
+        runs = core_runs(CACHE)
         if not runs:
             print("skills: no harvest run found; run pipeline/harvest.py first", file=sys.stderr)
             return 1

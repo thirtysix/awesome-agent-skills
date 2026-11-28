@@ -148,3 +148,23 @@ def test_code_languages_secret_names_hosts_and_writing_system():
     assert r["hosts"] == ["docs.acme.io", "example.com"] and r["n_hosts"] == 2
     assert r["desc_lang"] == "latin" and skills.writing_system("".join(map(chr, (0x4E2D, 0x6587)))) == "zh"
     assert skills.writing_system("".join(map(chr, (0x4E2D, 0x3042)))) == "ja"
+
+
+def test_side_runs_are_never_the_default_run(tmp_path):
+    import os
+    for i, name in enumerate(["20261023", "probe-limit3", "side-20261128"]):
+        (tmp_path / name).mkdir()
+        m = tmp_path / name / "manifest.json"
+        m.write_text("{}")
+        os.utime(m, (1000 + i, 1000 + i))
+    assert [d.name for d in skills.core_runs(tmp_path)] == ["20261023", "probe-limit3"]
+
+
+def test_only_seeds_take_plain_repo_names():
+    import harvest
+    import pytest
+    assert harvest.only_seeds(["a/b.c"])[0] == {"repo": "a/b.c", "tier": "candidate", "source": "", "sha": None,
+                                                "paths": None, "plugins": []}
+    for bad in ["a", "a/b/c", "https://github.com/a/b", "a/..", "a/b c"]:
+        with pytest.raises(ValueError):
+            harvest.only_seeds([bad])

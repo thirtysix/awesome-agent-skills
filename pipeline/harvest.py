@@ -14,6 +14,10 @@ Seeds (curation/resources.tsv plus one marketplace file):
 - marketplace-source: the external plugin sources that claude-plugins-official lists, read at the
   commit sha the marketplace pins (all 262 carry one, 2026-10-23), limited to `path` for git-subdir.
 
+Side runs: `--only owner/repo` (repeatable) harvests just those repos at head, tier `candidate`, into a
+run named `side-...`, which pipeline/skills.py never picks by default. For looking at candidate repos
+beside the core without changing it.
+
 Resumable: every response is cached on disk and reused. Blobs are checked against their git sha.
 """
 from __future__ import annotations
@@ -178,6 +182,16 @@ def seeds(client: Client, run: Path) -> list[dict]:
     return out
 
 
+def only_seeds(names: list[str]) -> list[dict]:
+    """Seeds for a side run: the named GitHub repos at head, outside the core's tiers."""
+    out = []
+    for n in names:
+        if not re.fullmatch(r"[\w.-]+/[\w.-]+", n) or ".." in n:
+            raise ValueError(f"not an owner/repo name: {n!r}")
+        out.append({"repo": n, "tier": "candidate", "source": "", "sha": None, "paths": None, "plugins": []})
+    return out
+
+
 def _ok(resp: tuple[int, bytes]) -> bytes | None:
     return resp[1] if resp[0] == 200 else None
 
@@ -240,20 +254,27 @@ def fetch_blob(client: Client, run: Path, repo: str, sha: str, sk: dict) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--run", default=dt.date.today().strftime("%Y%m%d"), help="run directory name under the cache")
+    ap.add_argument("--run", default=None, help="run directory name under the cache (default: today, side-<today> with --only)")
+    ap.add_argument("--only", action="append", default=[], metavar="OWNER/REPO",
+                    help="side run: harvest only this repo at head (repeatable); the run name must start with side-")
     ap.add_argument("--workers", type=int, default=4, help="threads for raw fetches (paced together)")
     ap.add_argument("--limit", type=int, default=0, help="only the first N seeds (testing)")
     a = ap.parse_args(argv)
+    today = dt.date.today().strftime("%Y%m%d")
+    a.run = a.run or (f"side-{today}" if a.only else today)
+    if bool(a.only) != a.run.startswith("side-"):
+        ap.error("--only needs a run name starting with side-, and only --only runs may use one")
     token = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True).stdout.strip() or None
     client = Client(token)
     run = CACHE / a.run
     run.mkdir(parents=True, exist_ok=True)
-    sd = seeds(client, run)
+    sd = only_seeds(a.only) if a.only else seeds(client, run)
     if a.limit:
         sd = sd[:a.limit]
     print(f"harvest: {len(sd)} seeds ({sum(s['tier'] == 'official' for s in sd)} official, "
           f"{sum(s['tier'] == 'anthropic-marketplace' for s in sd)} anthropic, "
-          f"{sum(s['tier'] == 'marketplace-source' for s in sd)} marketplace sources)", file=sys.stderr)
+          f"{sum(s['tier'] == 'marketplace-source' for s in sd)} marketplace sources, "
+          f"{sum(s['tier'] == 'candidate' for s in sd)} candidates)", file=sys.stderr)
     repos = []
     for i, s in enumerate(sd, 1):
         repos.append(harvest_repo(client, run, s))
