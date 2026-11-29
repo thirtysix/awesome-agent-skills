@@ -167,6 +167,21 @@ def test_refinements_keep_real_looking_values():
     assert run("generic-api-key", f'secret = "{rand(9, string.ascii_lowercase)}/{rand(20)}"')["bucket"] == "plausible"
 
 
+def test_decoys_are_counted_apart():
+    v = rand(32)
+    # the value says so itself
+    o = run("generic-api-key", f'secret = "sk-canary-honeypot-{v}"')
+    assert o["bucket"] == "decoy" and v not in o["masked"]
+    # or the name it sits under does
+    assert run("generic-api-key", f'canaryTokens: ["{v}", "{rand(32)}"],')["bucket"] == "decoy"
+    assert run("generic-api-key", f'const regexSearchMagnet_0aa = Object.freeze(["{v}"]);')["bucket"] == "decoy"
+    assert run("generic-api-key", f"HONEYTOKEN_SECRET={v}")["bucket"] == "decoy"
+    # a canary deployment is not a canary token, and earlier buckets still win
+    assert run("generic-api-key", f"api_key={v}  # canary deployment")["bucket"] == "plausible"
+    assert run("generic-api-key", 'canary_token = "YOUR_CANARY_TOKEN_HERE"')["bucket"] == "placeholder"  # gitleaks:allow (placeholder fixture)
+    assert "decoy" in sc.BUCKETS and sc.BUCKETS[-1] == "plausible"
+
+
 def test_skeleton_shows_words_only():
     words = {"secure", "password", "sagemaker", "role"}
     assert sc.skeleton("securepassword123!", words) == "securepassword<9x3>!"

@@ -27,6 +27,9 @@ long high-entropy token masked. Buckets, first match wins:
                 a credential name (sslmode=..., spring.datasource.url=...)
   identifier    gitleaks generic or hol-guard rule, and a UUID or a name that is not a credential name
                 (fileKey, GlobalKey; `key` in .mdx/.jsx/.tsx): Figma file keys, record ids, React keys
+  decoy         the value or the rest of the line names it as bait: canary token/credential, honeypot,
+                honeytoken, decoy, synthetic token, search magnet. Counted apart because the label is the
+                author's claim: a real key under such a name would sit here too
   plausible     a real-looking value; look at its masked line, never test it against the issuer
 
 Nothing here calls a network service: using someone else's key to see whether it works is not ours to do.
@@ -44,7 +47,7 @@ import tarfile
 from pathlib import Path
 
 BUCKETS = ["unlocated", "placeholder", "reference", "public", "low-entropy", "doc-context", "allowlisted", "test-path", "identifier",
-           "plausible"]
+           "decoy", "plausible"]
 
 # Shapes gitleaks' own rules describe; the group is the value.
 SHAPES = {
@@ -76,6 +79,10 @@ UUID = re.compile(r"(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f
 CRED_NAME = re.compile(r"(?i)secret|passw|pwd|token|api[-_ ]?key|access[-_ ]?key|private[-_ ]?key|credential|auth|bearer|(?-i:^[A-Z0-9_]*KEY$)")
 JSX = re.compile(r"\.(?:mdx|jsx|tsx|vue|svelte)$")
 ALLOWLIST_FILE = re.compile(r"(?:^|/)(?:\.gitallowed|\.gitleaksignore|\.secrets\.baseline|\.trufflehogignore)$")
+# Bait an author plants on purpose. "canary" alone is not enough off the value (canary deployments have real keys).
+DECOY_VALUE = re.compile(r"(?i)canary|honey[-_]?(?:pot|token)|decoy|synthetic[-_]?(?:token|secret|key|credential)")
+DECOY_LINE = re.compile(r"(?i)canary[-_ ]?(?:token|credential|secret|key|value)|honey[-_ ]?(?:pot|token)|decoy|search[-_ ]?magnet"
+                        r"|synthetic[-_ ]?(?:token|secret|key|credential)")
 NAMELESS = {"generic-api-key", "HARDCODED_SECRET"}
 # The account ids AWS documentation uses in examples (ARNs, policies).
 AWS_DOC_ACCOUNTS = {"123456789012", "111122223333", "444455556666", "777788889999", "999988887777", "210987654321",
@@ -208,6 +215,9 @@ def bucket(value: str, path: str, rule: str = "", line: str = "", name: str = ""
             return "identifier", "React key prop"
         if last and last.lower() != "key" and not CRED_NAME.search(last):
             return "identifier", f"name {esc(last, 30)!r}"
+    m = DECOY_VALUE.search(value) or DECOY_LINE.search(line.replace(value, " "))
+    if m:
+        return "decoy", f"says {esc(m.group(0), 24).lower()!r}"
     return "plausible", ""
 
 
