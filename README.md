@@ -1,6 +1,6 @@
 # Awesome Agent Skills
 
-Where agent skills are published, how to vet one before it runs, and the research behind both. 247 resources, 55 vetting tools and sources, a 20-check coverage matrix and 105 papers. Built 2026-11-28.
+Where agent skills are published, how to vet one before it runs, and the research behind both. 248 resources, 55 vetting tools and sources, a 20-check coverage matrix and 105 papers. Built 2026-11-29.
 
 **[Open the interactive dashboard](https://thirtysix.github.io/awesome-agent-skills/)**: search and filter all 6,343 skills by scanner hits, flags and subject, compare the vetting tools, and see which checks each one makes. Hover anything for what it means. Skills themselves are linked, never copied: many carry no licence, and every description is untrusted text.
 
@@ -136,7 +136,7 @@ Measured 2026-10-23.
 
 34 more on the site.
 
-### Skill collection (44)
+### Skill collection (45)
 
 | name | operator | size | stars | last activity |
 | --- | --- | --- | ---: | --- |
@@ -153,7 +153,7 @@ Measured 2026-10-23.
 | [zhaoxuya520/reverse-skill](https://github.com/zhaoxuya520/reverse-skill) | zhaoxuya520 | 89 SKILL.md | 43,063 | 2026-09-22 |
 | [mukul975/Anthropic-Cybersecurity-Skills](https://github.com/mukul975/Anthropic-Cybersecurity-Skills) | mukul975 |  | 34,874 | 2026-08-31 |
 
-32 more on the site.
+33 more on the site.
 
 ### Aggregator (11)
 

@@ -1,5 +1,5 @@
 {
- "built": "2026-11-28",
+ "built": "2026-11-29",
  "schema": {
   "tables": {
    "resources": {
@@ -4972,6 +4972,24 @@
    "stars": "1480",
    "last_activity": "2026-10-22",
    "notes": "1255 professional Agent Skills"
+  },
+  {
+   "id": "COL045",
+   "name": "qybaihe/bla",
+   "kind": "collection",
+   "url": "https://github.com/qybaihe/bla",
+   "operator": "qybaihe",
+   "platforms": "claude-code;codex",
+   "claimed_size": "",
+   "measured_size": "1 SKILL.md",
+   "enumeration": "github-tree",
+   "harvest_allowed": "yes",
+   "vets_safety": "no",
+   "speaks_to_agents": "",
+   "licence": "MIT",
+   "stars": "7204",
+   "last_activity": "2026-11-28",
+   "notes": "code obfuscator with one skill; challenge files carry planted decoy credentials, so secret-scanner counts here are not leaks (scanned at 2b5722c498)"
   },
   {
    "id": "AGG004",
